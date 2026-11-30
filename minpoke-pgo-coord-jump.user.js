@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         minpoke-pgo Coord Jump
 // @namespace    https://github.com/ARPeggioRev2/minpoke-pgo-coord-jump
-// @version      1.4
-// @description  みんポケ（ポケモンGO共有マップ）上で座標からズーム18のURLを別タブで開く補助スクリプト
+// @version      1.5
+// @description  みんポケ（ポケモンGO共有マップ）上で座標からズーム18へ同一タブ移動する補助スクリプト
 // @downloadURL  https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
 // @updateURL    https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
 // @match        https://9db.jp/pokemongo/map*
@@ -13,14 +13,13 @@
   'use strict';
 
   const ZOOM = 18;
-  const BASE_URL = 'https://9db.jp/pokemongo/map#';
 
   const LABELS = {
     toggleClosed: '座標',
     toggleOpen: '×',
     inputPlaceholder: '緯度,経度 を貼り付け',
-    invalidPlaceholder: '形式エラー（例: 34.454652,135.402547）',
-    openButton: '開く(z18)'
+    invalidPlaceholder: '形式エラー（例: 34.651926,135.389648）',
+    openButton: '移動(z18)'
   };
 
   function parseCoords(raw) {
@@ -39,7 +38,7 @@
   const container = document.createElement('div');
   container.style.cssText = [
     'position: fixed',
-    'bottom: 68px',
+    'bottom: 124px',
     'left: 12px',
     'z-index: 999999',
     'display: flex',
@@ -113,7 +112,7 @@
     }
   }
 
-  function jumpToNewTab() {
+  function jumpInCurrentTab() {
     const coords = parseCoords(input.value);
     if (!coords) {
       input.style.outline = '2px solid #e11d48';
@@ -122,9 +121,29 @@
     }
     input.style.outline = '';
     input.placeholder = LABELS.inputPlaceholder;
-    const targetUrl = `${BASE_URL}${coords.lat},${coords.lng},${ZOOM}`;
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+
+    const nextHash = `#${coords.lat},${coords.lng},${ZOOM}`;
+    const prevHash = window.location.hash;
+
     setExpanded(false);
+
+    if (prevHash === nextHash) {
+      window.location.reload();
+      return;
+    }
+
+    window.location.hash = nextHash;
+
+    // ハッシュ変更リスナーがないUI向けに、短い猶予後に地図が動かなければリロードで反映
+    setTimeout(() => {
+      if (window.location.hash === nextHash) {
+        const expectedPrefix = `${coords.lat.slice(0, 7)},${coords.lng.slice(0, 7)}`;
+        // すでに同座標付近にいなければリロードで確実に反映
+        if (!prevHash.includes(expectedPrefix)) {
+          window.location.reload();
+        }
+      }
+    }, 350);
   }
 
   toggleBtn.addEventListener('click', () => {
@@ -134,11 +153,11 @@
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      jumpToNewTab();
+      jumpInCurrentTab();
     }
   });
 
-  openBtn.addEventListener('click', jumpToNewTab);
+  openBtn.addEventListener('click', jumpInCurrentTab);
 
   panel.appendChild(input);
   panel.appendChild(openBtn);
