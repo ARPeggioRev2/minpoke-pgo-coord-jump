@@ -1,12 +1,12 @@
 # minpoke-pgo-coord-jump
 
-みんポケ（`9db.jp/pokemongo/map`）上で指定した緯度・経度（ズーム18）へ同一タブ移動するための非公式ユーザースクリプトです。
+みんポケ（`9db.jp/pokemongo/map`）上で指定した緯度・経度（ズーム18）へ同一タブ移動するための非公式ユーザースクリプト
 
 ## インストール
 
 Userscripts や Tampermonkey などのスクリプトマネージャーに以下のURLを登録して使用します。
 
-- `https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js`
+- [minpoke-pgo-coord-jump.user.js をインストール（RAW）](https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js)
 
 ## 免責事項（Disclaimer）
 
