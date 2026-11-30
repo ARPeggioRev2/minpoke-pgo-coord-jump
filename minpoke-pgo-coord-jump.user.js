@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         minpoke-pgo Coord Jump
 // @namespace    https://github.com/ARPeggioRev2/minpoke-pgo-coord-jump
-// @version      1.5
+// @version      1.5.1
 // @description  みんポケ（ポケモンGO共有マップ）上で座標からズーム18へ同一タブ移動する補助スクリプト
 // @downloadURL  https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
 // @updateURL    https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
@@ -15,7 +15,7 @@
   const ZOOM = 18;
 
   const LABELS = {
-    toggleClosed: '座標',
+    toggleClosed: '📍',
     toggleOpen: '×',
     inputPlaceholder: '緯度,経度 を貼り付け',
     invalidPlaceholder: '形式エラー（例: 34.651926,135.389648）',
@@ -45,10 +45,10 @@
     'align-items: center',
     'gap: 6px',
     'padding: 5px 7px',
-    'background: rgba(20, 24, 31, 0.92)',
-    'border: 1px solid rgba(255, 255, 255, 0.2)',
+    'background: rgba(20, 22, 25, 0.94)',
+    'border: 1px solid rgba(249, 115, 22, 0.45)',
     'border-radius: 8px',
-    'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35)',
+    'box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45)',
     'font-family: sans-serif',
     'font-size: 12px'
   ].join(';');
@@ -56,15 +56,17 @@
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
   toggleBtn.textContent = LABELS.toggleClosed;
+  toggleBtn.title = '座標ジャンプ';
   toggleBtn.style.cssText = [
     'padding: 4px 8px',
     'border-radius: 5px',
-    'border: none',
-    'background: #334155',
-    'color: #fff',
+    'border: 1px solid rgba(249, 115, 22, 0.5)',
+    'background: #26292e',
+    'color: #f97316',
     'font-weight: bold',
     'cursor: pointer',
-    'font-size: 11px',
+    'font-size: 13px',
+    'line-height: 1.1',
     'white-space: nowrap'
   ].join(';');
 
@@ -82,86 +84,27 @@
     'width: 155px',
     'padding: 4px 7px',
     'border-radius: 5px',
-    'border: 1px solid #555',
-    'background: #111',
-    'color: #fff',
+    'border: 1px solid #3f444c',
+    'background: #111316',
+    'color: #f3f4f6',
     'font-size: 12px'
   ].join(';');
+
+  input.addEventListener('focus', () => {
+    if (input.style.outline !== 'rgb(239, 68, 68) solid 2px') {
+      input.style.borderColor = '#f97316';
+    }
+  });
+
+  input.addEventListener('blur', () => {
+    input.style.borderColor = '#3f444c';
+  });
 
   const openBtn = document.createElement('button');
   openBtn.type = 'button';
   openBtn.textContent = LABELS.openButton;
   openBtn.style.cssText = [
-    'padding: 4px 8px',
+    'padding: 4px 9px',
     'border-radius: 5px',
     'border: none',
-    'background: #2563eb',
-    'color: #fff',
-    'font-weight: bold',
-    'cursor: pointer',
-    'font-size: 11px',
-    'white-space: nowrap'
-  ].join(';');
-
-  function setExpanded(nextState) {
-    isOpen = nextState;
-    panel.style.display = isOpen ? 'flex' : 'none';
-    toggleBtn.textContent = isOpen ? LABELS.toggleOpen : LABELS.toggleClosed;
-    if (isOpen) {
-      input.focus();
-    }
-  }
-
-  function jumpInCurrentTab() {
-    const coords = parseCoords(input.value);
-    if (!coords) {
-      input.style.outline = '2px solid #e11d48';
-      input.placeholder = LABELS.invalidPlaceholder;
-      return;
-    }
-    input.style.outline = '';
-    input.placeholder = LABELS.inputPlaceholder;
-
-    const nextHash = `#${coords.lat},${coords.lng},${ZOOM}`;
-    const prevHash = window.location.hash;
-
-    setExpanded(false);
-
-    if (prevHash === nextHash) {
-      window.location.reload();
-      return;
-    }
-
-    window.location.hash = nextHash;
-
-    // ハッシュ変更リスナーがないUI向けに、短い猶予後に地図が動かなければリロードで反映
-    setTimeout(() => {
-      if (window.location.hash === nextHash) {
-        const expectedPrefix = `${coords.lat.slice(0, 7)},${coords.lng.slice(0, 7)}`;
-        // すでに同座標付近にいなければリロードで確実に反映
-        if (!prevHash.includes(expectedPrefix)) {
-          window.location.reload();
-        }
-      }
-    }, 350);
-  }
-
-  toggleBtn.addEventListener('click', () => {
-    setExpanded(!isOpen);
-  });
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      jumpInCurrentTab();
-    }
-  });
-
-  openBtn.addEventListener('click', jumpInCurrentTab);
-
-  panel.appendChild(input);
-  panel.appendChild(openBtn);
-  container.appendChild(toggleBtn);
-  container.appendChild(panel);
-  document.body.appendChild(container);
-})();
+    'background: #f973
