@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         minpoke-pgo Coord Jump
 // @namespace    https://github.com/ARPeggioRev2/minpoke-pgo-coord-jump
-// @version      1.5.2
-// @description  みんポケ（ポケモンGO共有マップ）上で座標からズーム18へ同一タブ移動する補助スクリプト
+// @version      1.5.3
+// @description  みんポケ（ポケモンGO共有マップ）で、入力した座標へ同一タブのまま移動する補助スクリプト（ズームは既定18、スクリプト内の ZOOM で変更可）
 // @downloadURL  https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
 // @updateURL    https://raw.githubusercontent.com/ARPeggioRev2/minpoke-pgo-coord-jump/refs/heads/main/minpoke-pgo-coord-jump.user.js
 // @match        https://9db.jp/pokemongo/map*
@@ -12,14 +12,18 @@
 (function () {
   'use strict';
 
-  const ZOOM = 18;
+  const ZOOM = 18; // 移動時のズーム。任意の数値に書き換え可
+  const GAP = 6;               // #search との余白(px)
+  const FALLBACK_BOTTOM = 200; // #search が見つからない場合の bottom(px)
+  const FALLBACK_RIGHT = 5;    // 同 right(px)
+  const DEFAULT_ICON = 24;     // アイコン一辺の既定値(px)
 
   const LABELS = {
     toggleClosed: '📍',
     toggleOpen: '×',
     inputPlaceholder: '緯度,経度 を貼り付け',
     invalidPlaceholder: '形式エラー（例: 34.651926,135.389648）',
-    openButton: '移動(z18)'
+    openButton: '移動'
   };
 
   function parseCoords(raw) {
@@ -39,21 +43,24 @@
     let isOpen = false;
     let isInvalid = false;
 
+    // #search と同じ見た目(白・薄い枠・角丸4px・padding 5px)
     const container = document.createElement('div');
     container.id = 'minpoke-pgo-coord-jump-root';
     container.style.cssText = [
       'position: fixed',
-      'bottom: 124px',
-      'left: 12px',
+      `bottom: ${FALLBACK_BOTTOM}px`,
+      `right: ${FALLBACK_RIGHT}px`,
       'z-index: 999999',
       'display: flex',
+      'flex-direction: row-reverse', // 📍を右端に固定し、パネルは左へ展開
       'align-items: center',
       'gap: 6px',
-      'padding: 5px 7px',
-      'background: rgba(20, 22, 25, 0.94)',
-      'border: 1px solid rgba(249, 115, 22, 0.45)',
-      'border-radius: 8px',
-      'box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45)',
+      'box-sizing: border-box',
+      'padding: 5px',
+      'background-color: rgba(255, 255, 255, 0.9)',
+      'background-clip: padding-box',
+      'border: 2px solid rgba(0, 0, 0, 0.2)',
+      'border-radius: 4px',
       'font-family: sans-serif',
       'font-size: 12px'
     ].join(';');
@@ -63,16 +70,20 @@
     toggleBtn.textContent = LABELS.toggleClosed;
     toggleBtn.title = '座標ジャンプ';
     toggleBtn.style.cssText = [
-      'padding: 4px 8px',
-      'border-radius: 5px',
-      'border: 1px solid rgba(249, 115, 22, 0.5)',
-      'background: #26292e',
-      'color: #f97316',
-      'font-weight: bold',
+      `width: ${DEFAULT_ICON}px`,
+      `height: ${DEFAULT_ICON}px`,
+      'padding: 0',
+      'margin: 0',
+      'border: none',
+      'background: transparent',
+      'color: #333',
       'cursor: pointer',
-      'font-size: 13px',
-      'line-height: 1.1',
-      'white-space: nowrap'
+      'font-size: 16px',
+      'line-height: 1',
+      'display: flex',
+      'align-items: center',
+      'justify-content: center',
+      'flex: none'
     ].join(';');
 
     const panel = document.createElement('div');
@@ -86,12 +97,14 @@
     input.type = 'text';
     input.placeholder = LABELS.inputPlaceholder;
     input.style.cssText = [
+      'box-sizing: border-box',
       'width: 155px',
-      'padding: 4px 7px',
-      'border-radius: 5px',
-      'border: 1px solid #3f444c',
-      'background: #111316',
-      'color: #f3f4f6',
+      `height: ${DEFAULT_ICON}px`,
+      'padding: 0 7px',
+      'border-radius: 3px',
+      'border: 1px solid #bbb',
+      'background: #fff',
+      'color: #222',
       'font-size: 12px'
     ].join(';');
 
@@ -102,29 +115,68 @@
     });
 
     input.addEventListener('blur', () => {
-      input.style.borderColor = isInvalid ? '#ef4444' : '#3f444c';
+      input.style.borderColor = isInvalid ? '#ef4444' : '#bbb';
     });
 
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.textContent = LABELS.openButton;
     openBtn.style.cssText = [
-      'padding: 4px 9px',
-      'border-radius: 5px',
+      'box-sizing: border-box',
+      `height: ${DEFAULT_ICON}px`,
+      'padding: 0 9px',
+      'border-radius: 3px',
       'border: none',
       'background: #f97316',
-      'color: #111316',
+      'color: #fff',
       'font-weight: bold',
       'cursor: pointer',
       'font-size: 11px',
       'white-space: nowrap'
     ].join(';');
 
+    function setIconSize(px) {
+      const v = `${px}px`;
+      toggleBtn.style.width = v;
+      toggleBtn.style.height = v;
+      input.style.height = v;
+      openBtn.style.height = v;
+    }
+
+    function placeContainer() {
+      let bottom = FALLBACK_BOTTOM;
+      let right = FALLBACK_RIGHT;
+
+      const search = document.querySelector('#search');
+      if (search) {
+        const r = search.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          // #search と同じ大きさにそろえる(枠 2px×2 + padding 5px×2 を除いた内側)
+          const icon = Math.max(16, Math.round(r.width) - 14);
+          setIconSize(icon);
+
+          bottom = Math.round(window.innerHeight - r.top + GAP);
+          right = Math.round(document.documentElement.clientWidth - r.right);
+        }
+      }
+
+      const b = `${bottom}px`;
+      const rt = `${right}px`;
+      if (container.style.bottom !== b) container.style.bottom = b;
+      if (container.style.right !== rt) container.style.right = rt;
+    }
+
+    let placeTimer = null;
+    function schedulePlace() {
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(placeContainer, 150);
+    }
+
     function setExpanded(nextState) {
       isOpen = nextState;
       panel.style.display = isOpen ? 'flex' : 'none';
       toggleBtn.textContent = isOpen ? LABELS.toggleOpen : LABELS.toggleClosed;
-      toggleBtn.style.color = isOpen ? '#f3f4f6' : '#f97316';
+      toggleBtn.style.fontSize = isOpen ? '20px' : '16px';
       if (isOpen) {
         input.focus();
       }
@@ -134,14 +186,14 @@
       const coords = parseCoords(input.value);
       if (!coords) {
         isInvalid = true;
-        input.style.outline = '2px solid #ef4448';
+        input.style.outline = '2px solid #ef4444';
         input.style.borderColor = '#ef4444';
         input.placeholder = LABELS.invalidPlaceholder;
         return;
       }
       isInvalid = false;
       input.style.outline = '';
-      input.style.borderColor = '#3f444c';
+      input.style.borderColor = '#bbb';
       input.placeholder = LABELS.inputPlaceholder;
 
       const nextHash = `#${coords.lat},${coords.lng},${ZOOM}`;
@@ -184,12 +236,29 @@
     container.appendChild(toggleBtn);
     container.appendChild(panel);
 
-    if (document.body) {
+    function attach() {
       document.body.appendChild(container);
+      placeContainer();
+
+      window.addEventListener('resize', schedulePlace);
+      new MutationObserver((mutations) => {
+        // 自分自身の変更は無視(無限ループ防止)
+        if (mutations.every((m) => container.contains(m.target))) return;
+        schedulePlace();
+      }).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class']
+      });
+      setTimeout(placeContainer, 500);
+      setTimeout(placeContainer, 1500);
+    }
+
+    if (document.body) {
+      attach();
     } else {
-      window.addEventListener('DOMContentLoaded', () => {
-        document.body.appendChild(container);
-      }, { once: true });
+      window.addEventListener('DOMContentLoaded', attach, { once: true });
     }
   }
 
